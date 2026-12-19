@@ -57,4 +57,34 @@ class SocketProviderSimpleTests: XCTestCase {
         XCTAssertNotNil(provider.baseURL)
         XCTAssertTrue(provider.supportsRealtimeEvents)
     }
+
+    func testPaginatedResponseAcceptsNSNumberAndDouble() {
+        let url = URL(string: "http://localhost:3030")!
+        let manager = SocketManager(socketURL: url, config: [.log(false)])
+        let provider = SocketProvider(manager: manager)
+        let payload: [String: Any] = [
+            "total": NSNumber(value: 42),
+            "limit": Double(10),
+            "skip": NSNumber(value: 0),
+            "data": [
+                ["id": "1"]
+            ]
+        ]
+
+        let result = provider.handleResponseData(data: [payload])
+
+        switch result {
+        case .success(let response):
+            XCTAssertEqual(response.pagination?.total, 42)
+            XCTAssertEqual(response.pagination?.limit, 10)
+            XCTAssertEqual(response.pagination?.skip, 0)
+            if case .list(let data) = response.data {
+                XCTAssertEqual(data.count, 1)
+            } else {
+                XCTFail("Expected list response data")
+            }
+        case .failure:
+            XCTFail("Expected success")
+        }
+    }
 }
