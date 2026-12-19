@@ -289,7 +289,7 @@ public final class SocketProvider: Provider {
     ///
     /// - Parameter data: Socket response data.
     /// - Returns: Result object with error or response.
-    private func handleResponseData(data: [Any]) -> Result<Response, AnyFeathersError> {
+    func handleResponseData(data: [Any]) -> Result<Response, AnyFeathersError> {
         if let noAck = data.first as? String, noAck == "NO ACK" {
             return .failure(AnyFeathersError(FeathersNetworkError.notFound))
         } else if let errorData = data.first as? [String: Any], let code = errorData["code"] as? Int {
@@ -312,12 +312,19 @@ public final class SocketProvider: Provider {
     /// - Returns: Paginiation object or nil.
     private func parsePagination(data: [String: Any]) -> Pagination? {
         guard
-            let limit = data["limit"] as? Int,
-            let skip = data["skip"] as? Int,
-            let total = data["total"] as? Int else {
+            let limit = paginationInt(data["limit"]),
+            let skip = paginationInt(data["skip"]),
+            let total = paginationInt(data["total"]) else {
                 return nil
         }
         return Pagination(total: total, limit: limit, skip: skip)
+    }
+
+    private func paginationInt(_ value: Any?) -> Int? {
+        if let number = value as? Int { return number }
+        if let number = value as? NSNumber { return number.intValue }
+        if let number = value as? Double { return Int(number) }
+        return nil
     }
     
     // MARK: - RealTimeProvider
